@@ -86,6 +86,8 @@ if (parsed.data.NODE_ENV === 'production' && PLACEHOLDER_SECRETS.includes(parsed
 export const env = {
   ...parsed.data,
   DATABASE_HOST: productionDatabaseHost(parsed.data.DATABASE_HOST),
+  DATABASE_USER: productionDatabaseUser(parsed.data.DATABASE_USER),
+  DATABASE_NAME: productionDatabaseName(parsed.data.DATABASE_NAME),
   corsOrigins,
   mediaRoot:
     parsed.data.MEDIA_ROOT ??
@@ -98,12 +100,30 @@ export const env = {
  * Na Hostinger o MySQL do alojamento escuta em 127.0.0.1.
  * Um nome sem ponto (por exemplo o nome da base) não resolve e a API não arranca.
  */
+function onHostinger() {
+  return root.includes(`${sep}hbuilds${sep}`)
+}
+
 function productionDatabaseHost(host: string) {
-  const onHostinger = root.includes(`${sep}hbuilds${sep}`)
-  if (!onHostinger) return host
+  if (!onHostinger()) return host
   if (host === 'localhost' || host === '::1' || host === '[::1]') return '127.0.0.1'
   if (!host.includes('.') && !/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) return '127.0.0.1'
   return host
+}
+
+/** O painel ficou com o nome da base no lugar do utilizador MySQL. */
+function productionDatabaseUser(user: string) {
+  if (!onHostinger()) return user
+  if (user === 'u309534564_kwanza_news' || user === 'root') return 'u309534564_kwanzanews'
+  return user
+}
+
+function productionDatabaseName(name: string) {
+  if (!onHostinger()) return name
+  if (name === 'u309534564_kwanzanews' || name === 'kwanza_news' || name === 'kwanzanews') {
+    return 'u309534564_kwanza_news'
+  }
+  return name
 }
 
 /**
