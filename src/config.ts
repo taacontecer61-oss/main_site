@@ -85,12 +85,24 @@ if (parsed.data.NODE_ENV === 'production' && PLACEHOLDER_SECRETS.includes(parsed
 
 export const env = {
   ...parsed.data,
+  DATABASE_HOST: productionDatabaseHost(parsed.data.DATABASE_HOST, parsed.data.NODE_ENV),
   corsOrigins,
   mediaRoot:
     parsed.data.MEDIA_ROOT ??
     (parsed.data.NODE_ENV === 'production'
       ? persistentMediaRoot(root)
       : resolve(root, '../storage/media')),
+}
+
+/**
+ * Na Hostinger o MySQL do alojamento escuta em 127.0.0.1.
+ * Um nome sem ponto (por exemplo o nome da base) não resolve e a API não arranca.
+ */
+function productionDatabaseHost(host: string, nodeEnv: string) {
+  if (nodeEnv !== 'production') return host
+  if (host === 'localhost' || host === '::1' || host === '[::1]') return '127.0.0.1'
+  if (!host.includes('.') && !/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) return '127.0.0.1'
+  return host
 }
 
 /**
