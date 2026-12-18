@@ -1,11 +1,11 @@
 import cluster from 'node:cluster'
 import { constants } from 'node:fs'
 import { access, mkdir } from 'node:fs/promises'
-import { migrate } from 'drizzle-orm/mysql2/migrator'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { env } from './config.js'
-import { db, pool } from './db/index.js'
+import { applyMigrations } from './db/apply-migrations.js'
+import { pool } from './db/index.js'
 import { recoverMediaFiles } from './lib/recover-media.js'
 import { buildApp } from './app.js'
 import { ensureRbacSynced } from './services/ensure-rbac.js'
@@ -25,7 +25,7 @@ async function ensureWritableMediaRoot() {
 }
 
 async function main(runJobs: boolean) {
-  await migrate(db, { migrationsFolder })
+  await applyMigrations(migrationsFolder)
   try {
     await ensureRbacSynced()
   } catch (error) {
